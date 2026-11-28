@@ -1,10 +1,10 @@
 package dev.serebriakov.fintech.access.application;
 
+import dev.serebriakov.fintech.access.application.port.out.AuditEventOutbox;
 import dev.serebriakov.fintech.access.application.port.out.AccessRequestStore;
 import dev.serebriakov.fintech.access.application.port.out.PolicyDecisionClient;
 import dev.serebriakov.fintech.access.application.port.out.PolicyEvaluation;
 import dev.serebriakov.fintech.access.audit.AuditEventFactory;
-import dev.serebriakov.fintech.access.audit.KafkaAuditEventPublisher;
 import dev.serebriakov.fintech.access.domain.AccessRequest;
 import dev.serebriakov.fintech.access.domain.AccessRequestStatus;
 import dev.serebriakov.fintech.access.domain.PolicyDecision;
@@ -21,7 +21,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -40,7 +39,7 @@ class AccessRequestServiceTest {
     private PolicyDecisionClient policyDecisionClient;
 
     @Mock
-    private KafkaAuditEventPublisher auditEventPublisher;
+    private AuditEventOutbox auditEventOutbox;
 
     private AccessRequestService service;
 
@@ -50,17 +49,14 @@ class AccessRequestServiceTest {
                 accessRequestStore,
                 policyDecisionClient,
                 new AuditEventFactory(),
-                auditEventPublisher
+                auditEventOutbox
         );
     }
 
     @Test
-    void storesApprovedRequestAndPublishesPolicyOutcome() {
+    void storesApprovedRequestAndQueuesPolicyOutcome() {
         when(policyDecisionClient.evaluate(any(PolicyEvaluation.class)))
                 .thenReturn(decision(PolicyDecisionType.ALLOW));
-        when(auditEventPublisher.publish(any(AuditEvent.class)))
-                .thenReturn(CompletableFuture.completedFuture(null));
-
         AccessRequest request = service.submit(command());
 
         assertThat(request.requestId()).isNotNull();
@@ -80,7 +76,7 @@ class AccessRequestServiceTest {
 
         ArgumentCaptor<AuditEvent> eventCaptor =
                 ArgumentCaptor.forClass(AuditEvent.class);
-        verify(auditEventPublisher).publish(eventCaptor.capture());
+        verify(auditEventOutbox).enqueue(eventCaptor.capture());
         AuditEvent event = eventCaptor.getValue();
         assertThat(event.action()).isEqualTo("ACCESS_REQUEST_CREATED");
         assertThat(event.outcome()).isEqualTo("ALLOW");
@@ -97,9 +93,6 @@ class AccessRequestServiceTest {
     ) {
         when(policyDecisionClient.evaluate(any(PolicyEvaluation.class)))
                 .thenReturn(decision(decisionType));
-        when(auditEventPublisher.publish(any(AuditEvent.class)))
-                .thenReturn(CompletableFuture.completedFuture(null));
-
         AccessRequest request = service.submit(command());
 
         assertThat(request.status()).isEqualTo(expectedStatus);
@@ -118,7 +111,7 @@ class AccessRequestServiceTest {
         assertThatThrownBy(() -> service.submit(command()))
                 .isSameAs(failure);
 
-        verifyNoInteractions(accessRequestStore, auditEventPublisher);
+        verifyNoInteractions(accessRequestStore, auditEventOutbox);
     }
 
     private static SubmitAccessRequestCommand command() {

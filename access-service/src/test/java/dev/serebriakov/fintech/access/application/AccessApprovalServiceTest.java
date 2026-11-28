@@ -1,8 +1,8 @@
 package dev.serebriakov.fintech.access.application;
 
 import dev.serebriakov.fintech.access.application.port.out.AccessApprovalStore;
+import dev.serebriakov.fintech.access.application.port.out.AuditEventOutbox;
 import dev.serebriakov.fintech.access.audit.AuditEventFactory;
-import dev.serebriakov.fintech.access.audit.KafkaAuditEventPublisher;
 import dev.serebriakov.fintech.access.domain.AccessApproval;
 import dev.serebriakov.fintech.access.domain.AccessRequestStatus;
 import dev.serebriakov.fintech.access.domain.ApprovalDecision;
@@ -18,7 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,7 +38,7 @@ class AccessApprovalServiceTest {
     private AccessApprovalStore approvalStore;
 
     @Mock
-    private KafkaAuditEventPublisher auditEventPublisher;
+    private AuditEventOutbox auditEventOutbox;
 
     private AccessApprovalService service;
 
@@ -48,7 +47,7 @@ class AccessApprovalServiceTest {
         service = new AccessApprovalService(
                 approvalStore,
                 new AuditEventFactory(),
-                auditEventPublisher
+                auditEventOutbox
         );
     }
 
@@ -56,9 +55,6 @@ class AccessApprovalServiceTest {
     void keepsRequestPendingUntilAllRequiredRolesApprove() {
         when(approvalStore.lockWorkflow(REQUEST_ID))
                 .thenReturn(Optional.of(workflow(Set.of())));
-        when(auditEventPublisher.publish(any(AuditEvent.class)))
-                .thenReturn(CompletableFuture.completedFuture(null));
-
         AccessApprovalResult result = service.decide(
                 REQUEST_ID,
                 "manager-100",
@@ -76,9 +72,6 @@ class AccessApprovalServiceTest {
     void approvesRequestWhenFinalRequiredRoleApproves() {
         when(approvalStore.lockWorkflow(REQUEST_ID))
                 .thenReturn(Optional.of(workflow(Set.of("MANAGER"))));
-        when(auditEventPublisher.publish(any(AuditEvent.class)))
-                .thenReturn(CompletableFuture.completedFuture(null));
-
         AccessApprovalResult result = service.decide(
                 REQUEST_ID,
                 "owner-100",
@@ -98,9 +91,6 @@ class AccessApprovalServiceTest {
     void deniesRequestWhenRequiredApproverRejects() {
         when(approvalStore.lockWorkflow(REQUEST_ID))
                 .thenReturn(Optional.of(workflow(Set.of())));
-        when(auditEventPublisher.publish(any(AuditEvent.class)))
-                .thenReturn(CompletableFuture.completedFuture(null));
-
         AccessApprovalResult result = service.decide(
                 REQUEST_ID,
                 "manager-100",
@@ -117,7 +107,7 @@ class AccessApprovalServiceTest {
 
         ArgumentCaptor<AuditEvent> eventCaptor =
                 ArgumentCaptor.forClass(AuditEvent.class);
-        verify(auditEventPublisher).publish(eventCaptor.capture());
+        verify(auditEventOutbox).enqueue(eventCaptor.capture());
         assertThat(eventCaptor.getValue().actorId()).isEqualTo("manager-100");
         assertThat(eventCaptor.getValue().outcome()).isEqualTo("REJECT");
     }
@@ -136,7 +126,7 @@ class AccessApprovalServiceTest {
 
         verify(approvalStore, never()).save(any());
         verify(approvalStore, never()).updateRequestStatus(any(), any());
-        verifyNoInteractions(auditEventPublisher);
+        verifyNoInteractions(auditEventOutbox);
     }
 
     @Test
