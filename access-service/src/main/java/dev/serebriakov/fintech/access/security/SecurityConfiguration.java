@@ -34,6 +34,15 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/actuator/health", "/actuator/health/**")
                         .permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/access-requests/*/approvals"
+                        )
+                        .hasAnyRole(
+                                "MANAGER",
+                                "APPLICATION_OWNER",
+                                "SECURITY_OFFICER"
+                        )
                         .requestMatchers(HttpMethod.POST, "/api/v1/access-requests")
                         .hasRole(ACCESS_REQUESTER_ROLE)
                         .anyRequest()

@@ -2,7 +2,8 @@
 
 Cloud-native access governance and tamper-evident audit platform for regulated financial environments.
 
-> **Project status:** Architecture and repository foundation. Active development has not started yet.
+> **Project status:** Active development. Secure access requests, Keycloak JWT validation,
+> gRPC policy evaluation, multi-stage approvals, and Kafka-based audit persistence are implemented.
 
 ## Overview
 
@@ -71,6 +72,7 @@ The current architecture foundation includes:
 - [Keycloak protection for Access Service](docs/security/keycloak-access-service.md)
 - [Policy Decision Service](docs/policy/policy-decision-service.md)
 - [Access and Policy Integration](docs/policy/access-policy-integration.md)
+- [Access Approval Workflow](docs/access/approval-workflow.md)
 
 The architecture will evolve through explicit Architecture Decision Records as implementation progresses.
 ## Development Approach
@@ -81,17 +83,16 @@ All source code, documentation, commits, Pull Requests, and technical discussion
 
 ## Current Milestone
 
-**Milestone 0 — Architecture and repository foundation**
+**Milestone 1 — Secure access decision and approval workflow**
 
 Current objectives:
 
-- repository governance
-- reproducible build foundation
-- service boundaries
-- domain glossary
-- architecture decision records
-- initial threat model
-- continuous integration baseline
+- protected access-request API
+- risk and Separation of Duties policy evaluation
+- multi-stage approval workflow
+- durable policy and approval evidence
+- security-relevant Kafka audit events
+- integration tests with PostgreSQL Testcontainers
 
 ## License
 
