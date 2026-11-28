@@ -39,5 +39,10 @@ application mismatches, SoD conflicts, and excessive durations are denied by def
 The Netty gRPC server listens on port `9090` by default. Override it with
 `POLICY_GRPC_PORT`.
 
-The next integration step is a deadline-bound gRPC client in `access-service` that persists
-the returned decision with the access-request workflow.
+The versioned protobuf contract is owned by the shared `policy-contract` module. Both the
+client and server compile against that module without creating a service-to-service build
+dependency.
+
+`access-service` calls this endpoint through a deadline-bound, fail-closed gRPC client and
+persists the returned decision with the access request. See
+[Access and Policy Integration](access-policy-integration.md).

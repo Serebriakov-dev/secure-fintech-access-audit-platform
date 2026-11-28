@@ -37,6 +37,7 @@
         <module>policy-service</module>
         <module>audit-service</module>
         <module>common/common-events</module>
+        <module>common/policy-contract</module>
     </modules>
 
     <dependencies>

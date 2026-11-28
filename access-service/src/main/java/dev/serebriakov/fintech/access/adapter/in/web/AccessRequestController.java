@@ -33,9 +33,10 @@ public class AccessRequestController {
                 new SubmitAccessRequestCommand(
                         request.correlationId(),
                         jwt.getSubject(),
-                        request.requestedAction(),
-                        request.resourceType(),
-                        request.resourceId()
+                        request.targetUserId(),
+                        request.targetApplication(),
+                        request.requestedEntitlement(),
+                        request.requestedDurationDays()
                 )
         );
         return AccessRequestResponse.from(accessRequest);
