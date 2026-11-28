@@ -4,6 +4,7 @@ import dev.serebriakov.fintech.access.application.AccessApprovalConflictExceptio
 import dev.serebriakov.fintech.access.application.AccessApprovalForbiddenException;
 import dev.serebriakov.fintech.access.application.AccessRequestNotFoundException;
 import dev.serebriakov.fintech.access.application.PolicyServiceUnavailableException;
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -11,6 +12,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class AccessRequestExceptionHandler {
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    ProblemDetail handleConstraintViolation(ConstraintViolationException exception) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        problem.setTitle("Invalid request parameter");
+        problem.setDetail(exception.getMessage());
+        return problem;
+    }
 
     @ExceptionHandler(PolicyServiceUnavailableException.class)
     ProblemDetail handlePolicyServiceUnavailable() {
