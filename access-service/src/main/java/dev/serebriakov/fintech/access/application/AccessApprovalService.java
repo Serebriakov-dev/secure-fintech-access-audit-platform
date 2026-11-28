@@ -1,8 +1,8 @@
 package dev.serebriakov.fintech.access.application;
 
 import dev.serebriakov.fintech.access.application.port.out.AccessApprovalStore;
+import dev.serebriakov.fintech.access.application.port.out.AuditEventOutbox;
 import dev.serebriakov.fintech.access.audit.AuditEventFactory;
-import dev.serebriakov.fintech.access.audit.KafkaAuditEventPublisher;
 import dev.serebriakov.fintech.access.domain.AccessApproval;
 import dev.serebriakov.fintech.access.domain.AccessRequestStatus;
 import dev.serebriakov.fintech.access.domain.ApprovalDecision;
@@ -24,16 +24,16 @@ public class AccessApprovalService {
 
     private final AccessApprovalStore approvalStore;
     private final AuditEventFactory auditEventFactory;
-    private final KafkaAuditEventPublisher auditEventPublisher;
+    private final AuditEventOutbox auditEventOutbox;
 
     public AccessApprovalService(
             AccessApprovalStore approvalStore,
             AuditEventFactory auditEventFactory,
-            KafkaAuditEventPublisher auditEventPublisher
+            AuditEventOutbox auditEventOutbox
     ) {
         this.approvalStore = approvalStore;
         this.auditEventFactory = auditEventFactory;
-        this.auditEventPublisher = auditEventPublisher;
+        this.auditEventOutbox = auditEventOutbox;
     }
 
     @Transactional
@@ -88,7 +88,7 @@ public class AccessApprovalService {
                 requestId.toString(),
                 command.decision().name()
         );
-        auditEventPublisher.publish(auditEvent);
+        auditEventOutbox.enqueue(auditEvent);
 
         return new AccessApprovalResult(approval, newStatus, remainingRoles);
     }

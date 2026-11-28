@@ -1,16 +1,17 @@
 package dev.serebriakov.fintech.access.application;
 
+import dev.serebriakov.fintech.access.application.port.out.AuditEventOutbox;
 import dev.serebriakov.fintech.access.application.port.out.AccessRequestStore;
 import dev.serebriakov.fintech.access.application.port.out.PolicyDecisionClient;
 import dev.serebriakov.fintech.access.application.port.out.PolicyEvaluation;
 import dev.serebriakov.fintech.access.audit.AuditEventFactory;
-import dev.serebriakov.fintech.access.audit.KafkaAuditEventPublisher;
 import dev.serebriakov.fintech.access.domain.AccessRequest;
 import dev.serebriakov.fintech.access.domain.AccessRequestStatus;
 import dev.serebriakov.fintech.access.domain.PolicyDecision;
 import dev.serebriakov.fintech.access.domain.PolicyDecisionType;
 import dev.serebriakov.fintech.events.audit.AuditEvent;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Set;
@@ -24,20 +25,21 @@ public class AccessRequestService {
     private final AccessRequestStore accessRequestStore;
     private final PolicyDecisionClient policyDecisionClient;
     private final AuditEventFactory auditEventFactory;
-    private final KafkaAuditEventPublisher auditEventPublisher;
+    private final AuditEventOutbox auditEventOutbox;
 
     public AccessRequestService(
             AccessRequestStore accessRequestStore,
             PolicyDecisionClient policyDecisionClient,
             AuditEventFactory auditEventFactory,
-            KafkaAuditEventPublisher auditEventPublisher
+            AuditEventOutbox auditEventOutbox
     ) {
         this.accessRequestStore = accessRequestStore;
         this.policyDecisionClient = policyDecisionClient;
         this.auditEventFactory = auditEventFactory;
-        this.auditEventPublisher = auditEventPublisher;
+        this.auditEventOutbox = auditEventOutbox;
     }
 
+    @Transactional
     public AccessRequest submit(SubmitAccessRequestCommand command) {
         UUID requestId = UUID.randomUUID();
         PolicyDecision policyDecision = policyDecisionClient.evaluate(
@@ -76,7 +78,7 @@ public class AccessRequestService {
                 request.requestId().toString(),
                 policyDecision.decision().name()
         );
-        auditEventPublisher.publish(auditEvent);
+        auditEventOutbox.enqueue(auditEvent);
 
         return request;
     }
