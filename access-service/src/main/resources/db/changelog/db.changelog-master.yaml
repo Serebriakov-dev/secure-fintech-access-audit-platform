@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - include:
+      file: changes/001-create-access-requests.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/002-add-policy-decisions.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/003-create-access-request-approvals.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/004-create-audit-event-outbox.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/005-add-access-query-indexes.sql
+      relativeToChangelogFile: true
+  - include:
+      file: changes/006-create-access-assignments.sql
+      relativeToChangelogFile: true

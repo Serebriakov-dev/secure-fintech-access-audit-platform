@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package fintech.policy.v1;
+
+option java_multiple_files = true;
+option java_package = "dev.serebriakov.fintech.policy.contract.v1";
+option java_outer_classname = "PolicyDecisionContract";
+
+service PolicyDecisionService {
+  rpc Evaluate(PolicyEvaluationRequest) returns (PolicyEvaluationResponse);
+}
+
+message PolicyEvaluationRequest {
+  string request_id = 1;
+  string correlation_id = 2;
+  string requester_id = 3;
+  string target_user_id = 4;
+  string target_application = 5;
+  string requested_entitlement = 6;
+  int32 requested_duration_days = 7;
+  repeated string current_entitlements = 8;
+}
+
+message PolicyEvaluationResponse {
+  PolicyDecisionType decision = 1;
+  RiskLevel risk_level = 2;
+  string policy_version = 3;
+  int32 maximum_duration_days = 4;
+  repeated string reason_codes = 5;
+  repeated string matched_rules = 6;
+  repeated ApprovalRole required_approvals = 7;
+}
+
+enum PolicyDecisionType {
+  POLICY_DECISION_TYPE_UNSPECIFIED = 0;
+  ALLOW = 1;
+  DENY = 2;
+  REQUIRES_APPROVAL = 3;
+}
+
+enum RiskLevel {
+  RISK_LEVEL_UNSPECIFIED = 0;
+  LOW = 1;
+  MEDIUM = 2;
+  HIGH = 3;
+  CRITICAL = 4;
+}
+
+enum ApprovalRole {
+  APPROVAL_ROLE_UNSPECIFIED = 0;
+  MANAGER = 1;
+  APPLICATION_OWNER = 2;
+  SECURITY_OFFICER = 3;
+}

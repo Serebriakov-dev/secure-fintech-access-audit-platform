@@ -1,2 +1,106 @@
-# secure-fintech-access-audit-platform
-Description: Cloud-native access governance and tamper-evident audit platform built with Java and Spring Boot.
+# Secure FinTech Access & Audit Platform
+
+Cloud-native access governance and tamper-evident audit platform for regulated financial environments.
+
+> **Project status:** Active development. Secure access requests, Keycloak JWT validation,
+> gRPC policy evaluation, multi-stage approvals, time-bound access assignments, secured
+> query APIs, transactional audit delivery, and Kafka-based audit persistence are implemented.
+
+## Overview
+
+The platform manages business entitlement requests, evaluates security policies, coordinates risk-based approvals, creates time-bound access assignments, and records security-relevant actions in a tamper-evident audit trail.
+
+The project is designed as an engineering portfolio project focused on modern Java, application security, distributed systems, cloud-native deployment, observability, and DevSecOps.
+
+## Planned Core Capabilities
+
+- OAuth2/OIDC authentication with Keycloak
+- platform roles and object-level authorization
+- business entitlement catalog
+- access request and approval workflows
+- Separation of Duties policy evaluation
+- risk-based and multi-stage approvals
+- time-bound assignments, revocation, and expiration
+- gRPC-based policy decisions
+- transactional outbox
+- Kafka-based audit event delivery
+- idempotent event processing
+- tamper-evident audit storage
+- REST command APIs
+- GraphQL dashboard and audit queries
+- API Gateway and browser-facing BFF
+- distributed tracing, metrics, and structured logging
+- Docker Compose, Kubernetes, Helm, and Terraform
+- security-focused CI/CD and software supply-chain controls
+
+## Planned Services
+
+| Service | Responsibility |
+|---|---|
+| `gateway-service` | Edge routing, traffic controls, security headers, rate limiting, and correlation context |
+| `bff-service` | Browser-facing REST commands, GraphQL queries, secure sessions, and response aggregation |
+| `access-service` | Entitlement catalog, access requests, approvals, assignments, and provisioning workflow |
+| `policy-service` | Separation of Duties, risk evaluation, duration limits, and approval requirements |
+| `audit-service` | Kafka event processing, audit search, deduplication, and tamper-evidence verification |
+
+## Technology Baseline
+
+- Java 25 LTS
+- Spring Boot 4.1
+- Spring Cloud Gateway
+- Spring Security
+- Spring for GraphQL
+- Spring gRPC
+- Spring for Apache Kafka
+- PostgreSQL and Liquibase
+- Keycloak
+- Redis
+- Docker Compose
+- Kubernetes and Helm
+- Terraform and AWS EKS
+- OpenTelemetry, Prometheus, and Grafana
+- Maven and GitHub Actions
+
+## Architecture
+
+The current architecture foundation includes:
+
+- [System Context](docs/architecture/system-context.md)
+- [Container View](docs/architecture/container-view.md)
+- [Domain Glossary](docs/architecture/domain-glossary.md)
+- [Quality Attributes](docs/architecture/quality-attributes.md)
+- [Architecture Decision Records](docs/adr/README.md)
+- [Keycloak protection for Access Service](docs/security/keycloak-access-service.md)
+- [Policy Decision Service](docs/policy/policy-decision-service.md)
+- [Access and Policy Integration](docs/policy/access-policy-integration.md)
+- [Access Approval Workflow](docs/access/approval-workflow.md)
+- [Access Request Query API](docs/access/access-request-query-api.md)
+- [Access Assignment Lifecycle](docs/access/access-assignment-lifecycle.md)
+- [Transactional Audit Outbox](docs/audit/transactional-outbox.md)
+
+The architecture will evolve through explicit Architecture Decision Records as implementation progresses.
+## Development Approach
+
+The platform is implemented incrementally through independently reviewable Pull Requests. Each milestone must leave the repository in a working and demonstrable state.
+
+All source code, documentation, commits, Pull Requests, and technical discussions stored in the repository are written in English.
+
+## Milestone Status
+
+**Milestone 1 — Secure access decision and approval workflow**
+
+Implemented capabilities:
+
+- protected access-request API
+- risk and Separation of Duties policy evaluation
+- multi-stage approval workflow
+- durable policy and approval evidence
+- time-bound assignment, revocation, and automatic expiration
+- reliable security-relevant Kafka audit events through a transactional outbox
+- integration tests with PostgreSQL Testcontainers
+
+**Next: Milestone 2 — Searchable and tamper-evident audit evidence**
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
