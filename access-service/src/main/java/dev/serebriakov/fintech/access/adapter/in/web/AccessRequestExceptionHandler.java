@@ -1,5 +1,8 @@
 package dev.serebriakov.fintech.access.adapter.in.web;
 
+import dev.serebriakov.fintech.access.application.AccessApprovalConflictException;
+import dev.serebriakov.fintech.access.application.AccessApprovalForbiddenException;
+import dev.serebriakov.fintech.access.application.AccessRequestNotFoundException;
 import dev.serebriakov.fintech.access.application.PolicyServiceUnavailableException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -14,6 +17,30 @@ public class AccessRequestExceptionHandler {
         ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.SERVICE_UNAVAILABLE);
         problem.setTitle("Policy service unavailable");
         problem.setDetail("The access request was not stored because no policy decision was available.");
+        return problem;
+    }
+
+    @ExceptionHandler(AccessRequestNotFoundException.class)
+    ProblemDetail handleAccessRequestNotFound(AccessRequestNotFoundException exception) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
+        problem.setTitle("Access request not found");
+        problem.setDetail(exception.getMessage());
+        return problem;
+    }
+
+    @ExceptionHandler(AccessApprovalConflictException.class)
+    ProblemDetail handleApprovalConflict(AccessApprovalConflictException exception) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.CONFLICT);
+        problem.setTitle("Approval cannot be recorded");
+        problem.setDetail(exception.getMessage());
+        return problem;
+    }
+
+    @ExceptionHandler(AccessApprovalForbiddenException.class)
+    ProblemDetail handleApprovalForbidden(AccessApprovalForbiddenException exception) {
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
+        problem.setTitle("Approval role is not permitted");
+        problem.setDetail(exception.getMessage());
         return problem;
     }
 }
