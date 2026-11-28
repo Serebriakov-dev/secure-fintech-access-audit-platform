@@ -70,6 +70,7 @@ The current architecture foundation includes:
 - [Architecture Decision Records](docs/adr/README.md)
 - [Keycloak protection for Access Service](docs/security/keycloak-access-service.md)
 - [Policy Decision Service](docs/policy/policy-decision-service.md)
+- [Access and Policy Integration](docs/policy/access-policy-integration.md)
 
 The architecture will evolve through explicit Architecture Decision Records as implementation progresses.
 ## Development Approach

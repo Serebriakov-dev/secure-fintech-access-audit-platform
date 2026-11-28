@@ -1,15 +1,19 @@
 package dev.serebriakov.fintech.access.application;
 
 import dev.serebriakov.fintech.access.application.port.out.AccessRequestStore;
+import dev.serebriakov.fintech.access.application.port.out.PolicyDecisionClient;
+import dev.serebriakov.fintech.access.application.port.out.PolicyEvaluation;
 import dev.serebriakov.fintech.access.audit.AuditEventFactory;
 import dev.serebriakov.fintech.access.audit.KafkaAuditEventPublisher;
 import dev.serebriakov.fintech.access.domain.AccessRequest;
 import dev.serebriakov.fintech.access.domain.AccessRequestStatus;
+import dev.serebriakov.fintech.access.domain.PolicyDecision;
+import dev.serebriakov.fintech.access.domain.PolicyDecisionType;
 import dev.serebriakov.fintech.events.audit.AuditEvent;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -17,33 +21,49 @@ public class AccessRequestService {
 
     private static final String AUDIT_ACTION = "ACCESS_REQUEST_CREATED";
     private static final String AUDIT_RESOURCE_TYPE = "ACCESS_REQUEST";
-    private static final String AUDIT_OUTCOME = "SUCCESS";
-
     private final AccessRequestStore accessRequestStore;
+    private final PolicyDecisionClient policyDecisionClient;
     private final AuditEventFactory auditEventFactory;
     private final KafkaAuditEventPublisher auditEventPublisher;
 
     public AccessRequestService(
             AccessRequestStore accessRequestStore,
+            PolicyDecisionClient policyDecisionClient,
             AuditEventFactory auditEventFactory,
             KafkaAuditEventPublisher auditEventPublisher
     ) {
         this.accessRequestStore = accessRequestStore;
+        this.policyDecisionClient = policyDecisionClient;
         this.auditEventFactory = auditEventFactory;
         this.auditEventPublisher = auditEventPublisher;
     }
 
-    @Transactional
     public AccessRequest submit(SubmitAccessRequestCommand command) {
+        UUID requestId = UUID.randomUUID();
+        PolicyDecision policyDecision = policyDecisionClient.evaluate(
+                new PolicyEvaluation(
+                        requestId.toString(),
+                        command.correlationId(),
+                        command.requesterId(),
+                        command.targetUserId(),
+                        command.targetApplication(),
+                        command.requestedEntitlement(),
+                        command.requestedDurationDays(),
+                        Set.of()
+                )
+        );
+
         AccessRequest request = new AccessRequest(
-                UUID.randomUUID(),
+                requestId,
                 Instant.now(),
                 command.correlationId(),
                 command.requesterId(),
-                command.requestedAction(),
-                command.resourceType(),
-                command.resourceId(),
-                AccessRequestStatus.PENDING
+                command.targetUserId(),
+                command.targetApplication(),
+                command.requestedEntitlement(),
+                command.requestedDurationDays(),
+                toStatus(policyDecision.decision()),
+                policyDecision
         );
 
         accessRequestStore.save(request);
@@ -54,10 +74,18 @@ public class AccessRequestService {
                 AUDIT_ACTION,
                 AUDIT_RESOURCE_TYPE,
                 request.requestId().toString(),
-                AUDIT_OUTCOME
+                policyDecision.decision().name()
         );
         auditEventPublisher.publish(auditEvent);
 
         return request;
+    }
+
+    private static AccessRequestStatus toStatus(PolicyDecisionType decision) {
+        return switch (decision) {
+            case ALLOW -> AccessRequestStatus.APPROVED;
+            case DENY -> AccessRequestStatus.DENIED;
+            case REQUIRES_APPROVAL -> AccessRequestStatus.PENDING;
+        };
     }
 }

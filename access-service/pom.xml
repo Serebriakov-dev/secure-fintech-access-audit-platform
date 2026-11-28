@@ -53,6 +53,11 @@
         </dependency>
 
         <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-grpc-client</artifactId>
+        </dependency>
+
+        <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
@@ -61,6 +66,12 @@
         <dependency>
             <groupId>dev.serebriakov.fintech</groupId>
             <artifactId>common-events</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>dev.serebriakov.fintech</groupId>
+            <artifactId>policy-contract</artifactId>
             <version>${project.version}</version>
         </dependency>
 

@@ -8,9 +8,11 @@ public record AccessRequest(
         Instant createdAt,
         String correlationId,
         String requesterId,
-        String requestedAction,
-        String resourceType,
-        String resourceId,
-        AccessRequestStatus status
+        String targetUserId,
+        String targetApplication,
+        String requestedEntitlement,
+        int requestedDurationDays,
+        AccessRequestStatus status,
+        PolicyDecision policyDecision
 ) {
 }
