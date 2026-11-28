@@ -69,6 +69,7 @@ The current architecture foundation includes:
 - [Quality Attributes](docs/architecture/quality-attributes.md)
 - [Architecture Decision Records](docs/adr/README.md)
 - [Keycloak protection for Access Service](docs/security/keycloak-access-service.md)
+- [Policy Decision Service](docs/policy/policy-decision-service.md)
 
 The architecture will evolve through explicit Architecture Decision Records as implementation progresses.
 ## Development Approach
