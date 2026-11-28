@@ -41,6 +41,9 @@ class AccessRequestServiceTest {
     @Mock
     private AuditEventOutbox auditEventOutbox;
 
+    @Mock
+    private AccessAssignmentService assignmentService;
+
     private AccessRequestService service;
 
     @BeforeEach
@@ -49,7 +52,8 @@ class AccessRequestServiceTest {
                 accessRequestStore,
                 policyDecisionClient,
                 new AuditEventFactory(),
-                auditEventOutbox
+                auditEventOutbox,
+                assignmentService
         );
     }
 
@@ -64,6 +68,7 @@ class AccessRequestServiceTest {
         assertThat(request.status()).isEqualTo(AccessRequestStatus.APPROVED);
         assertThat(request.requestedEntitlement()).isEqualTo("PAYMENT_VIEWER");
         verify(accessRequestStore).save(request);
+        verify(assignmentService).grant(request, "POLICY_ENGINE");
 
         ArgumentCaptor<PolicyEvaluation> evaluationCaptor =
                 ArgumentCaptor.forClass(PolicyEvaluation.class);
@@ -97,6 +102,7 @@ class AccessRequestServiceTest {
 
         assertThat(request.status()).isEqualTo(expectedStatus);
         verify(accessRequestStore).save(request);
+        verifyNoInteractions(assignmentService);
     }
 
     @Test

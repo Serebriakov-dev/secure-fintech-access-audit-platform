@@ -8,6 +8,11 @@ issued by Keycloak and does not create HTTP sessions.
 - Realm: `secure-fintech`
 - Client/audience: `access-service`
 - Realm role allowed to create access requests: `ACCESS_REQUESTER`
+- Realm roles allowed to approve requests: `MANAGER`, `APPLICATION_OWNER`,
+  and `SECURITY_OFFICER`
+- Realm roles allowed to revoke assignments: `ACCESS_ADMIN` and
+  `SECURITY_OFFICER`
+- Realm role allowed to query all evidence: `AUDITOR`
 - The access token must contain the client audience and Keycloak's
   `realm_access.roles` claim.
 
@@ -26,6 +31,10 @@ when a token must be verified.
 ## Authorization behavior
 
 - `POST /api/v1/access-requests` requires `ACCESS_REQUESTER`.
+- `POST /api/v1/access-requests/{id}/approvals` requires an applicable
+  approval role.
+- `POST /api/v1/access-assignments/{id}/revocations` requires `ACCESS_ADMIN`
+  or `SECURITY_OFFICER`.
 - Missing or invalid bearer tokens return HTTP `401`.
 - Valid tokens without the required role return HTTP `403`.
 - Health endpoints remain publicly available for platform probes.

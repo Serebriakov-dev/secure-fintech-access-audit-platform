@@ -3,8 +3,8 @@
 Cloud-native access governance and tamper-evident audit platform for regulated financial environments.
 
 > **Project status:** Active development. Secure access requests, Keycloak JWT validation,
-> gRPC policy evaluation, multi-stage approvals, secured query APIs, transactional audit
-> delivery, and Kafka-based audit persistence are implemented.
+> gRPC policy evaluation, multi-stage approvals, time-bound access assignments, secured
+> query APIs, transactional audit delivery, and Kafka-based audit persistence are implemented.
 
 ## Overview
 
@@ -75,6 +75,7 @@ The current architecture foundation includes:
 - [Access and Policy Integration](docs/policy/access-policy-integration.md)
 - [Access Approval Workflow](docs/access/approval-workflow.md)
 - [Access Request Query API](docs/access/access-request-query-api.md)
+- [Access Assignment Lifecycle](docs/access/access-assignment-lifecycle.md)
 - [Transactional Audit Outbox](docs/audit/transactional-outbox.md)
 
 The architecture will evolve through explicit Architecture Decision Records as implementation progresses.
@@ -84,18 +85,21 @@ The platform is implemented incrementally through independently reviewable Pull 
 
 All source code, documentation, commits, Pull Requests, and technical discussions stored in the repository are written in English.
 
-## Current Milestone
+## Milestone Status
 
 **Milestone 1 — Secure access decision and approval workflow**
 
-Current objectives:
+Implemented capabilities:
 
 - protected access-request API
 - risk and Separation of Duties policy evaluation
 - multi-stage approval workflow
 - durable policy and approval evidence
+- time-bound assignment, revocation, and automatic expiration
 - reliable security-relevant Kafka audit events through a transactional outbox
 - integration tests with PostgreSQL Testcontainers
+
+**Next: Milestone 2 — Searchable and tamper-evident audit evidence**
 
 ## License
 

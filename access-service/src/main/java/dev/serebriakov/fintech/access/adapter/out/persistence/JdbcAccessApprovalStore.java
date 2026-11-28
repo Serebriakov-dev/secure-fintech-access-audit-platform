@@ -18,7 +18,15 @@ import java.util.UUID;
 public class JdbcAccessApprovalStore implements AccessApprovalStore {
 
     private static final String LOCK_REQUEST_SQL = """
-            SELECT correlation_id, requester_id, status
+            SELECT
+                correlation_id,
+                requester_id,
+                target_user_id,
+                target_application,
+                requested_entitlement,
+                requested_duration_days,
+                policy_maximum_duration_days,
+                status
             FROM access_requests
             WHERE request_id = :requestId
             FOR UPDATE
@@ -85,6 +93,11 @@ public class JdbcAccessApprovalStore implements AccessApprovalStore {
                 .query((resultSet, rowNumber) -> new LockedRequest(
                         resultSet.getString("correlation_id"),
                         resultSet.getString("requester_id"),
+                        resultSet.getString("target_user_id"),
+                        resultSet.getString("target_application"),
+                        resultSet.getString("requested_entitlement"),
+                        resultSet.getInt("requested_duration_days"),
+                        resultSet.getInt("policy_maximum_duration_days"),
                         AccessRequestStatus.valueOf(resultSet.getString("status"))
                 ))
                 .optional();
@@ -110,6 +123,11 @@ public class JdbcAccessApprovalStore implements AccessApprovalStore {
                 requestId,
                 lockedRequest.get().correlationId(),
                 lockedRequest.get().requesterId(),
+                lockedRequest.get().targetUserId(),
+                lockedRequest.get().targetApplication(),
+                lockedRequest.get().requestedEntitlement(),
+                lockedRequest.get().requestedDurationDays(),
+                lockedRequest.get().policyMaximumDurationDays(),
                 lockedRequest.get().status(),
                 new LinkedHashSet<>(requiredRoles),
                 new LinkedHashSet<>(approvedRoles),
@@ -152,6 +170,11 @@ public class JdbcAccessApprovalStore implements AccessApprovalStore {
     private record LockedRequest(
             String correlationId,
             String requesterId,
+            String targetUserId,
+            String targetApplication,
+            String requestedEntitlement,
+            int requestedDurationDays,
+            int policyMaximumDurationDays,
             AccessRequestStatus status
     ) {
     }

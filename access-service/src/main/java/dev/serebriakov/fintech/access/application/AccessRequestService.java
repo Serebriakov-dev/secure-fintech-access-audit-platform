@@ -26,17 +26,20 @@ public class AccessRequestService {
     private final PolicyDecisionClient policyDecisionClient;
     private final AuditEventFactory auditEventFactory;
     private final AuditEventOutbox auditEventOutbox;
+    private final AccessAssignmentService assignmentService;
 
     public AccessRequestService(
             AccessRequestStore accessRequestStore,
             PolicyDecisionClient policyDecisionClient,
             AuditEventFactory auditEventFactory,
-            AuditEventOutbox auditEventOutbox
+            AuditEventOutbox auditEventOutbox,
+            AccessAssignmentService assignmentService
     ) {
         this.accessRequestStore = accessRequestStore;
         this.policyDecisionClient = policyDecisionClient;
         this.auditEventFactory = auditEventFactory;
         this.auditEventOutbox = auditEventOutbox;
+        this.assignmentService = assignmentService;
     }
 
     @Transactional
@@ -79,6 +82,10 @@ public class AccessRequestService {
                 policyDecision.decision().name()
         );
         auditEventOutbox.enqueue(auditEvent);
+
+        if (request.status() == AccessRequestStatus.APPROVED) {
+            assignmentService.grant(request, "POLICY_ENGINE");
+        }
 
         return request;
     }

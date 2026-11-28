@@ -52,6 +52,11 @@ public class SecurityConfiguration {
                                 "APPLICATION_OWNER",
                                 "SECURITY_OFFICER"
                         )
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/access-assignments/*/revocations"
+                        )
+                        .hasAnyRole("ACCESS_ADMIN", "SECURITY_OFFICER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/access-requests")
                         .hasRole(ACCESS_REQUESTER_ROLE)
                         .anyRequest()

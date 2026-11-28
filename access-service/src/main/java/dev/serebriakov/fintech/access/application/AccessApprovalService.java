@@ -25,15 +25,18 @@ public class AccessApprovalService {
     private final AccessApprovalStore approvalStore;
     private final AuditEventFactory auditEventFactory;
     private final AuditEventOutbox auditEventOutbox;
+    private final AccessAssignmentService assignmentService;
 
     public AccessApprovalService(
             AccessApprovalStore approvalStore,
             AuditEventFactory auditEventFactory,
-            AuditEventOutbox auditEventOutbox
+            AuditEventOutbox auditEventOutbox,
+            AccessAssignmentService assignmentService
     ) {
         this.approvalStore = approvalStore;
         this.auditEventFactory = auditEventFactory;
         this.auditEventOutbox = auditEventOutbox;
+        this.assignmentService = assignmentService;
     }
 
     @Transactional
@@ -89,6 +92,10 @@ public class AccessApprovalService {
                 command.decision().name()
         );
         auditEventOutbox.enqueue(auditEvent);
+
+        if (newStatus == AccessRequestStatus.APPROVED) {
+            assignmentService.grant(workflow, approverId);
+        }
 
         return new AccessApprovalResult(approval, newStatus, remainingRoles);
     }

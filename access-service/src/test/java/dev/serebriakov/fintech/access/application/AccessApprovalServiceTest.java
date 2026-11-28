@@ -40,6 +40,9 @@ class AccessApprovalServiceTest {
     @Mock
     private AuditEventOutbox auditEventOutbox;
 
+    @Mock
+    private AccessAssignmentService assignmentService;
+
     private AccessApprovalService service;
 
     @BeforeEach
@@ -47,7 +50,8 @@ class AccessApprovalServiceTest {
         service = new AccessApprovalService(
                 approvalStore,
                 new AuditEventFactory(),
-                auditEventOutbox
+                auditEventOutbox,
+                assignmentService
         );
     }
 
@@ -66,6 +70,7 @@ class AccessApprovalServiceTest {
         assertThat(result.remainingApprovalRoles()).containsExactly("APPLICATION_OWNER");
         verify(approvalStore).save(any(AccessApproval.class));
         verify(approvalStore, never()).updateRequestStatus(any(), any());
+        verifyNoInteractions(assignmentService);
     }
 
     @Test
@@ -85,6 +90,8 @@ class AccessApprovalServiceTest {
                 REQUEST_ID,
                 AccessRequestStatus.APPROVED
         );
+        verify(assignmentService).grant(any(ApprovalWorkflow.class),
+                org.mockito.ArgumentMatchers.eq("owner-100"));
     }
 
     @Test
@@ -110,6 +117,7 @@ class AccessApprovalServiceTest {
         verify(auditEventOutbox).enqueue(eventCaptor.capture());
         assertThat(eventCaptor.getValue().actorId()).isEqualTo("manager-100");
         assertThat(eventCaptor.getValue().outcome()).isEqualTo("REJECT");
+        verifyNoInteractions(assignmentService);
     }
 
     @Test
@@ -167,6 +175,11 @@ class AccessApprovalServiceTest {
                 REQUEST_ID,
                 "correlation-100",
                 "requester-100",
+                "target-100",
+                "PAYMENTS_CORE",
+                "PAYMENT_REVIEWER",
+                30,
+                90,
                 AccessRequestStatus.PENDING,
                 Set.of("MANAGER", "APPLICATION_OWNER"),
                 Set.of("MANAGER"),
@@ -190,6 +203,11 @@ class AccessApprovalServiceTest {
                 REQUEST_ID,
                 "correlation-100",
                 "requester-100",
+                "target-100",
+                "PAYMENTS_CORE",
+                "PAYMENT_REVIEWER",
+                30,
+                90,
                 AccessRequestStatus.APPROVED,
                 Set.of("MANAGER"),
                 Set.of("MANAGER"),
@@ -224,6 +242,11 @@ class AccessApprovalServiceTest {
                 REQUEST_ID,
                 "correlation-100",
                 "requester-100",
+                "target-100",
+                "PAYMENTS_CORE",
+                "PAYMENT_REVIEWER",
+                30,
+                90,
                 AccessRequestStatus.PENDING,
                 Set.of("MANAGER", "APPLICATION_OWNER"),
                 approvedRoles,
