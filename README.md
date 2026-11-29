@@ -5,7 +5,8 @@ Cloud-native access governance and tamper-evident audit platform for regulated f
 > **Project status:** Active development. Secure access requests, Keycloak JWT validation,
 > gRPC policy evaluation, multi-stage approvals, time-bound access assignments, secured
 > query APIs, transactional audit delivery, and tamper-evident searchable audit persistence
-> are implemented behind a browser-facing OAuth2 BFF and API Gateway.
+> are implemented behind a browser-facing OAuth2 BFF and API Gateway, with a complete
+> observable local runtime for end-to-end demonstrations.
 
 ## Overview
 
@@ -80,6 +81,7 @@ The current architecture foundation includes:
 - [Transactional Audit Outbox](docs/audit/transactional-outbox.md)
 - [Tamper-Evident Audit and Query API](docs/audit/tamper-evident-audit.md)
 - [Gateway and Browser BFF](docs/architecture/gateway-bff.md)
+- [Local Runtime and Observability](docs/operations/local-runtime.md)
 
 The architecture will evolve through explicit Architecture Decision Records as implementation progresses.
 ## Development Approach
@@ -123,7 +125,20 @@ Implemented capabilities:
 - REST command façade and aggregated GraphQL dashboard/query API
 - downstream timeouts and transparent error propagation
 
-**Next: Milestone 4 — Observability and local platform runtime**
+**Milestone 4 — Observability and local platform runtime**
+
+Implemented capabilities:
+
+- reproducible multi-stage container image for all five services
+- one-command Docker Compose runtime with PostgreSQL, Kafka, Keycloak, and Redis
+- preconfigured local Keycloak realm, clients, roles, and demonstration users
+- Prometheus metrics and alert rules for availability, errors, and latency
+- OpenTelemetry trace export through an OTel Collector to Jaeger
+- provisioned Grafana data sources and platform overview dashboard
+- ECS-structured logs, trace correlation, health probes, and graceful shutdown
+- automated local-runtime verification script and operator runbook
+
+**Next: Milestone 5 — Kubernetes, Helm, and security-focused CI/CD**
 
 ## License
 

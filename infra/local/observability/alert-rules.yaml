@@ -1,0 +1,50 @@
+groups:
+  - name: secure-fintech-platform
+    rules:
+      - alert: PlatformServiceDown
+        expr: up{job=~"platform-.+"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Platform service is unavailable"
+          description: "Prometheus cannot scrape {{ $labels.job }}."
+          runbook_url: "docs/operations/local-runtime.md#service-down"
+
+      - alert: PlatformHighServerErrorRate
+        expr: |
+          (
+            sum by (application) (
+              rate(http_server_requests_seconds_count{status=~"5.."}[5m])
+            )
+            /
+            clamp_min(
+              sum by (application) (
+                rate(http_server_requests_seconds_count[5m])
+              ),
+              0.001
+            )
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP server error rate"
+          description: "{{ $labels.application }} has more than 5% server errors."
+          runbook_url: "docs/operations/local-runtime.md#high-error-rate"
+
+      - alert: PlatformHighRequestLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (application, le) (
+              rate(http_server_requests_seconds_bucket[5m])
+            )
+          ) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High HTTP request latency"
+          description: "{{ $labels.application }} p95 latency is above two seconds."
+          runbook_url: "docs/operations/local-runtime.md#high-latency"
