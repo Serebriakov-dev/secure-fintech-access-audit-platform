@@ -18,20 +18,23 @@ public class DownstreamClientConfiguration {
     @Bean
     @Qualifier("accessServiceRestClient")
     RestClient accessServiceRestClient(
+            RestClient.Builder builder,
             DownstreamServicesProperties properties
     ) {
-        return create(properties.accessServiceUrl(), properties);
+        return create(builder, properties.accessServiceUrl(), properties);
     }
 
     @Bean
     @Qualifier("auditServiceRestClient")
     RestClient auditServiceRestClient(
+            RestClient.Builder builder,
             DownstreamServicesProperties properties
     ) {
-        return create(properties.auditServiceUrl(), properties);
+        return create(builder, properties.auditServiceUrl(), properties);
     }
 
     private static RestClient create(
+            RestClient.Builder builder,
             URI baseUrl,
             DownstreamServicesProperties properties
     ) {
@@ -42,7 +45,7 @@ public class DownstreamClientConfiguration {
                                 .build()
                 );
         requestFactory.setReadTimeout(properties.readTimeout());
-        return RestClient.builder()
+        return builder
                 .baseUrl(baseUrl.toString())
                 .requestFactory(requestFactory)
                 .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)

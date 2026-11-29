@@ -28,6 +28,7 @@ public class SecurityConfiguration {
                         .requestMatchers(
                                 "/actuator/health",
                                 "/actuator/health/**",
+                                "/actuator/prometheus",
                                 "/oauth2/**",
                                 "/login/**",
                                 "/error"
