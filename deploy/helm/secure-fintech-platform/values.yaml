@@ -1,0 +1,196 @@
+nameOverride: ""
+fullnameOverride: ""
+
+global:
+  imageRegistry: ghcr.io
+  imageRepository: serebriakov-dev/secure-fintech-access-audit-platform
+  imageTag: develop
+  imagePullPolicy: IfNotPresent
+  imagePullSecrets: []
+  existingSecret: secure-fintech-platform-secrets
+  springProfiles: kubernetes
+  tracing:
+    enabled: true
+    samplingProbability: "0.10"
+    otlpTracesEndpoint: http://otel-collector.monitoring.svc.cluster.local:4318/v1/traces
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 1m
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "5"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "30"
+  host: platform.example.com
+  path: /
+  pathType: Prefix
+  tls:
+    enabled: true
+    secretName: platform-tls
+
+networkPolicy:
+  enabled: true
+  ingressNamespaceSelector:
+    kubernetes.io/metadata.name: ingress-nginx
+  monitoringNamespaceSelector:
+    kubernetes.io/metadata.name: monitoring
+
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  scrapeTimeout: 10s
+  additionalLabels: {}
+
+dependencies:
+  accessDatabase:
+    url: jdbc:postgresql://postgresql.database.svc.cluster.local:5432/access_db
+    username: access_service
+  auditDatabase:
+    url: jdbc:postgresql://postgresql.database.svc.cluster.local:5432/audit_db
+    username: audit_service
+  kafka:
+    bootstrapServers: kafka.messaging.svc.cluster.local:9092
+  redis:
+    host: redis.cache.svc.cluster.local
+    port: 6379
+  keycloak:
+    issuerUri: https://identity.example.com/realms/secure-fintech
+    authorizationUri: https://identity.example.com/realms/secure-fintech/protocol/openid-connect/auth
+    tokenUri: http://keycloak.identity.svc.cluster.local:8080/realms/secure-fintech/protocol/openid-connect/token
+    userInfoUri: http://keycloak.identity.svc.cluster.local:8080/realms/secure-fintech/protocol/openid-connect/userinfo
+    jwkSetUri: http://keycloak.identity.svc.cluster.local:8080/realms/secure-fintech/protocol/openid-connect/certs
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop:
+      - ALL
+
+terminationGracePeriodSeconds: 30
+
+topologySpreadConstraints:
+  enabled: true
+  topologyKey: topology.kubernetes.io/zone
+  whenUnsatisfiable: ScheduleAnyway
+
+services:
+  gateway:
+    imageName: gateway-service
+    replicaCount: 2
+    containerPort: 8081
+    managementPort: 8081
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 70
+      targetMemoryUtilizationPercentage: 80
+    disruptionBudget:
+      minAvailable: 1
+
+  bff:
+    imageName: bff-service
+    replicaCount: 2
+    containerPort: 8082
+    managementPort: 8082
+    resources:
+      requests:
+        cpu: 150m
+        memory: 384Mi
+      limits:
+        cpu: 750m
+        memory: 768Mi
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 70
+      targetMemoryUtilizationPercentage: 80
+    disruptionBudget:
+      minAvailable: 1
+
+  access:
+    imageName: access-service
+    replicaCount: 2
+    containerPort: 8083
+    managementPort: 8083
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 8
+      targetCPUUtilizationPercentage: 70
+      targetMemoryUtilizationPercentage: 80
+    disruptionBudget:
+      minAvailable: 1
+
+  policy:
+    imageName: policy-service
+    replicaCount: 2
+    containerPort: 8085
+    managementPort: 8085
+    grpcPort: 9090
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 6
+      targetCPUUtilizationPercentage: 70
+      targetMemoryUtilizationPercentage: 80
+    disruptionBudget:
+      minAvailable: 1
+
+  audit:
+    imageName: audit-service
+    replicaCount: 2
+    containerPort: 8084
+    managementPort: 8084
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+    autoscaling:
+      enabled: true
+      minReplicas: 2
+      maxReplicas: 8
+      targetCPUUtilizationPercentage: 70
+      targetMemoryUtilizationPercentage: 80
+    disruptionBudget:
+      minAvailable: 1

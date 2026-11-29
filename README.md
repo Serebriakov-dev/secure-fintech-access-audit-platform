@@ -6,7 +6,8 @@ Cloud-native access governance and tamper-evident audit platform for regulated f
 > gRPC policy evaluation, multi-stage approvals, time-bound access assignments, secured
 > query APIs, transactional audit delivery, and tamper-evident searchable audit persistence
 > are implemented behind a browser-facing OAuth2 BFF and API Gateway, with a complete
-> observable local runtime for end-to-end demonstrations.
+> observable local runtime, a hardened Helm deployment, and an attested container
+> delivery pipeline.
 
 ## Overview
 
@@ -82,6 +83,7 @@ The current architecture foundation includes:
 - [Tamper-Evident Audit and Query API](docs/audit/tamper-evident-audit.md)
 - [Gateway and Browser BFF](docs/architecture/gateway-bff.md)
 - [Local Runtime and Observability](docs/operations/local-runtime.md)
+- [Kubernetes Deployment and Secure Delivery](docs/operations/kubernetes-deployment.md)
 
 The architecture will evolve through explicit Architecture Decision Records as implementation progresses.
 ## Development Approach
@@ -138,7 +140,20 @@ Implemented capabilities:
 - ECS-structured logs, trace correlation, health probes, and graceful shutdown
 - automated local-runtime verification script and operator runbook
 
-**Next: Milestone 5 — Kubernetes, Helm, and security-focused CI/CD**
+**Milestone 5 — Kubernetes, Helm, and security-focused CI/CD**
+
+Implemented capabilities:
+
+- production-oriented Helm chart for all five platform services
+- non-root, read-only workloads with bounded resources and health probes
+- rolling updates, disruption budgets, autoscaling, topology spread, and ingress TLS
+- default-deny ingress isolation with explicit service-to-service paths
+- schema-validated configuration and externally managed Kubernetes secrets
+- pull-request image builds with critical-vulnerability scanning and SPDX SBOMs
+- immutable GitHub Action references and automated dependency updates
+- GHCR publication with signed GitHub provenance and SBOM attestations
+
+**Next: Milestone 6 — Terraform, AWS EKS, and final end-to-end hardening**
 
 ## License
 

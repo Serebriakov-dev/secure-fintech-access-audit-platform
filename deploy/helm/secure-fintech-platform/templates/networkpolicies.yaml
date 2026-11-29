@@ -1,0 +1,137 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "secure-fintech-platform.fullname" . }}-default-deny-ingress
+  labels:
+    {{- include "secure-fintech-platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "secure-fintech-platform.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "secure-fintech-platform.fullname" . }}-gateway-ingress
+  labels:
+    {{- include "secure-fintech-platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "secure-fintech-platform.selectorLabels" (dict "root" . "component" "gateway") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.ingressNamespaceSelector | nindent 14 }}
+      ports:
+        - port: {{ .Values.services.gateway.containerPort }}
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "secure-fintech-platform.fullname" . }}-bff-from-gateway
+  labels:
+    {{- include "secure-fintech-platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "secure-fintech-platform.selectorLabels" (dict "root" . "component" "bff") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "secure-fintech-platform.selectorLabels" (dict "root" . "component" "gateway") | nindent 14 }}
+      ports:
+        - port: {{ .Values.services.bff.containerPort }}
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "secure-fintech-platform.fullname" . }}-domain-from-bff
+  labels:
+    {{- include "secure-fintech-platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - {{ include "secure-fintech-platform.name" . }}
+      - key: app.kubernetes.io/instance
+        operator: In
+        values:
+          - {{ .Release.Name }}
+      - key: app.kubernetes.io/component
+        operator: In
+        values:
+          - access
+          - audit
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "secure-fintech-platform.selectorLabels" (dict "root" . "component" "bff") | nindent 14 }}
+      ports:
+        - port: {{ .Values.services.access.containerPort }}
+          protocol: TCP
+        - port: {{ .Values.services.audit.containerPort }}
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "secure-fintech-platform.fullname" . }}-policy-from-access
+  labels:
+    {{- include "secure-fintech-platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "secure-fintech-platform.selectorLabels" (dict "root" . "component" "policy") | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "secure-fintech-platform.selectorLabels" (dict "root" . "component" "access") | nindent 14 }}
+      ports:
+        - port: {{ .Values.services.policy.grpcPort }}
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "secure-fintech-platform.fullname" . }}-metrics
+  labels:
+    {{- include "secure-fintech-platform.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "secure-fintech-platform.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicy.monitoringNamespaceSelector | nindent 14 }}
+      ports:
+        {{- range $component, $service := .Values.services }}
+        - port: {{ $service.managementPort }}
+          protocol: TCP
+        {{- end }}
+{{- end }}
