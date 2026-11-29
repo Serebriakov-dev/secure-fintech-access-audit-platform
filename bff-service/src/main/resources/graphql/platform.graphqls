@@ -1,0 +1,104 @@
+type Query {
+    dashboard: Dashboard!
+    myAccessRequests(status: String, page: Int = 0, size: Int = 20): AccessRequestPage!
+    approvalQueue(page: Int = 0, size: Int = 20): AccessRequestPage!
+    accessAssignments(status: String, page: Int = 0, size: Int = 20): AccessAssignmentPage!
+    auditEvents(filter: AuditEventFilterInput, page: Int = 0, size: Int = 50): AuditEventPage!
+    auditIntegrity: AuditIntegrity!
+}
+
+type Dashboard {
+    pendingRequests: Int!
+    activeAssignments: Int!
+    auditIntegrityStatus: String!
+    auditEventsChecked: Int!
+}
+
+type AccessRequestPage {
+    items: [AccessRequestSummary!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type AccessRequestSummary {
+    requestId: ID!
+    createdAt: String!
+    correlationId: String!
+    requesterId: String!
+    targetUserId: String!
+    targetApplication: String!
+    requestedEntitlement: String!
+    requestedDurationDays: Int!
+    status: String!
+    policyDecision: String
+    policyRiskLevel: String
+}
+
+type AccessAssignmentPage {
+    items: [AccessAssignment!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type AccessAssignment {
+    assignmentId: ID!
+    requestId: ID!
+    targetUserId: String!
+    targetApplication: String!
+    entitlement: String!
+    validFrom: String!
+    validUntil: String!
+    status: String!
+    revokedAt: String
+    revocationReason: String
+}
+
+input AuditEventFilterInput {
+    correlationId: String
+    sourceService: String
+    actorId: String
+    action: String
+    resourceType: String
+    resourceId: String
+    outcome: String
+    occurredFrom: String
+    occurredTo: String
+}
+
+type AuditEventPage {
+    items: [AuditEvent!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+type AuditEvent {
+    eventId: ID!
+    occurredAt: String!
+    receivedAt: String!
+    correlationId: String!
+    sourceService: String!
+    actorId: String!
+    action: String!
+    resourceType: String!
+    resourceId: String!
+    outcome: String!
+    sequenceNumber: String!
+    previousHash: String!
+    eventHash: String!
+}
+
+type AuditIntegrity {
+    status: String!
+    checkedEvents: Int!
+    firstBrokenSequence: String
+    failureReason: String
+    chainHeadSequence: String!
+    chainHeadHash: String!
+    verifiedAt: String!
+}

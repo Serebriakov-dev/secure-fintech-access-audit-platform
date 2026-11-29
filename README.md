@@ -5,7 +5,7 @@ Cloud-native access governance and tamper-evident audit platform for regulated f
 > **Project status:** Active development. Secure access requests, Keycloak JWT validation,
 > gRPC policy evaluation, multi-stage approvals, time-bound access assignments, secured
 > query APIs, transactional audit delivery, and tamper-evident searchable audit persistence
-> are implemented.
+> are implemented behind a browser-facing OAuth2 BFF and API Gateway.
 
 ## Overview
 
@@ -79,6 +79,7 @@ The current architecture foundation includes:
 - [Access Assignment Lifecycle](docs/access/access-assignment-lifecycle.md)
 - [Transactional Audit Outbox](docs/audit/transactional-outbox.md)
 - [Tamper-Evident Audit and Query API](docs/audit/tamper-evident-audit.md)
+- [Gateway and Browser BFF](docs/architecture/gateway-bff.md)
 
 The architecture will evolve through explicit Architecture Decision Records as implementation progresses.
 ## Development Approach
@@ -111,7 +112,18 @@ Implemented capabilities:
 - explicit end-to-end integrity verification
 - PostgreSQL and security integration tests
 
-**Next: Milestone 3 — Gateway and browser-facing BFF**
+**Milestone 3 — Gateway and browser-facing BFF**
+
+Implemented capabilities:
+
+- Spring Cloud Gateway edge routing, secure response headers, CORS, and correlation IDs
+- Keycloak authorization-code login with server-side browser sessions
+- Redis-ready Spring Session configuration
+- OAuth2 token relay to internal resource servers
+- REST command façade and aggregated GraphQL dashboard/query API
+- downstream timeouts and transparent error propagation
+
+**Next: Milestone 4 — Observability and local platform runtime**
 
 ## License
 
