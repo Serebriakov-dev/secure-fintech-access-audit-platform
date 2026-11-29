@@ -1,0 +1,17 @@
+The Secure FinTech Platform chart has been installed.
+
+Release:   {{ .Release.Name }}
+Namespace: {{ .Release.Namespace }}
+
+1. Confirm that the externally managed secret exists:
+
+   kubectl -n {{ .Release.Namespace }} get secret {{ .Values.global.existingSecret }}
+
+2. Watch the rollout:
+
+   kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "secure-fintech-platform.serviceName" (dict "root" . "component" "gateway") }}
+   kubectl -n {{ .Release.Namespace }} get pods,svc,ingress
+
+3. Verify the public endpoint:
+
+   https://{{ .Values.ingress.host }}/actuator/health

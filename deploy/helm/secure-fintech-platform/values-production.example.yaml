@@ -1,0 +1,36 @@
+global:
+  imageTag: sha-REPLACE_WITH_GIT_COMMIT
+  existingSecret: secure-fintech-platform-secrets
+  tracing:
+    samplingProbability: "0.05"
+    otlpTracesEndpoint: https://otel-collector.observability.example.com/v1/traces
+
+ingress:
+  host: access.example.com
+  tls:
+    enabled: true
+    secretName: access-example-com-tls
+
+dependencies:
+  accessDatabase:
+    url: jdbc:postgresql://access-db.example.com:5432/access_db?sslmode=require
+    username: access_service
+  auditDatabase:
+    url: jdbc:postgresql://audit-db.example.com:5432/audit_db?sslmode=require
+    username: audit_service
+  kafka:
+    bootstrapServers: kafka.example.com:9092
+  redis:
+    host: redis.example.com
+    port: 6379
+  keycloak:
+    issuerUri: https://identity.example.com/realms/secure-fintech
+    authorizationUri: https://identity.example.com/realms/secure-fintech/protocol/openid-connect/auth
+    tokenUri: https://identity.example.com/realms/secure-fintech/protocol/openid-connect/token
+    userInfoUri: https://identity.example.com/realms/secure-fintech/protocol/openid-connect/userinfo
+    jwkSetUri: https://identity.example.com/realms/secure-fintech/protocol/openid-connect/certs
+
+serviceMonitor:
+  enabled: true
+  additionalLabels:
+    release: kube-prometheus-stack
