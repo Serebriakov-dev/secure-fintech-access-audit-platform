@@ -4,7 +4,8 @@ Cloud-native access governance and tamper-evident audit platform for regulated f
 
 > **Project status:** Active development. Secure access requests, Keycloak JWT validation,
 > gRPC policy evaluation, multi-stage approvals, time-bound access assignments, secured
-> query APIs, transactional audit delivery, and Kafka-based audit persistence are implemented.
+> query APIs, transactional audit delivery, and tamper-evident searchable audit persistence
+> are implemented.
 
 ## Overview
 
@@ -77,6 +78,7 @@ The current architecture foundation includes:
 - [Access Request Query API](docs/access/access-request-query-api.md)
 - [Access Assignment Lifecycle](docs/access/access-assignment-lifecycle.md)
 - [Transactional Audit Outbox](docs/audit/transactional-outbox.md)
+- [Tamper-Evident Audit and Query API](docs/audit/tamper-evident-audit.md)
 
 The architecture will evolve through explicit Architecture Decision Records as implementation progresses.
 ## Development Approach
@@ -99,7 +101,17 @@ Implemented capabilities:
 - reliable security-relevant Kafka audit events through a transactional outbox
 - integration tests with PostgreSQL Testcontainers
 
-**Next: Milestone 2 — Searchable and tamper-evident audit evidence**
+**Milestone 2 — Searchable and tamper-evident audit evidence**
+
+Implemented capabilities:
+
+- append-only audit persistence and idempotent Kafka ingestion
+- serialized SHA-256 hash-chain construction and legacy-event backfill
+- secured, filterable audit query APIs
+- explicit end-to-end integrity verification
+- PostgreSQL and security integration tests
+
+**Next: Milestone 3 — Gateway and browser-facing BFF**
 
 ## License
 
