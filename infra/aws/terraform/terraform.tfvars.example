@@ -1,0 +1,30 @@
+project_name = "secure-fintech"
+environment  = "production"
+aws_region   = "eu-central-1"
+
+kubernetes_version = "1.36"
+deletion_protection = true
+
+# Production uses one NAT gateway in every availability zone.
+single_nat_gateway = false
+
+# Keep the endpoint private when deployment runs inside the VPC.
+# If public access is required, allow only a corporate or VPN egress address.
+cluster_endpoint_public_access = true
+cluster_endpoint_public_access_cidrs = [
+  "203.0.113.10/32"
+]
+
+cluster_admin_role_arns = [
+  "arn:aws:iam::123456789012:role/secure-fintech-platform-administrator"
+]
+
+node_instance_types = ["m7i.large"]
+node_min_size       = 2
+node_desired_size   = 3
+node_max_size       = 6
+
+additional_tags = {
+  Owner      = "platform-engineering"
+  CostCenter = "security-platform"
+}

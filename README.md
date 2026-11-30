@@ -84,6 +84,7 @@ The current architecture foundation includes:
 - [Gateway and Browser BFF](docs/architecture/gateway-bff.md)
 - [Local Runtime and Observability](docs/operations/local-runtime.md)
 - [Kubernetes Deployment and Secure Delivery](docs/operations/kubernetes-deployment.md)
+- [AWS EKS Infrastructure with Terraform](docs/operations/aws-eks-terraform.md)
 
 The architecture will evolve through explicit Architecture Decision Records as implementation progresses.
 ## Development Approach
@@ -153,7 +154,19 @@ Implemented capabilities:
 - immutable GitHub Action references and automated dependency updates
 - GHCR publication with signed GitHub provenance and SBOM attestations
 
-**Next: Milestone 6 — Terraform, AWS EKS, and final end-to-end hardening**
+**Milestone 6 — Terraform and AWS EKS foundation**
+
+Implemented capabilities:
+
+- versioned Terraform for a multi-AZ AWS VPC and private EKS control plane
+- encrypted Kubernetes Secrets, control-plane logging, and deletion protection
+- private managed worker nodes with encrypted volumes and IMDSv2 enforcement
+- explicit IAM access entries instead of legacy `aws-auth` administration
+- encrypted, versioned S3 remote-state bootstrap with native state locking
+- cost-aware development and highly available production NAT options
+- reproducible formatting, validation, linting, and infrastructure security scanning
+
+**Next: Milestone 7 — End-to-end release verification and portfolio handoff**
 
 ## License
 

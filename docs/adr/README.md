@@ -24,6 +24,7 @@ ADR numbers are never reused.
 | [0001](0001-five-service-boundaries.md) | Use five explicit service boundaries | Accepted |
 | [0002](0002-separate-identity-and-entitlement-ownership.md) | Separate identity and entitlement ownership | Accepted |
 | [0003](0003-allocate-integration-protocols-by-responsibility.md) | Allocate integration protocols by responsibility | Accepted |
+| [0004](0004-provision-aws-eks-with-terraform.md) | Provision the cloud runtime with Terraform and Amazon EKS | Accepted |
 
 ## Change Policy
 

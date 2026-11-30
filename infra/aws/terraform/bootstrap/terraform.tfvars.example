@@ -1,0 +1,7 @@
+aws_region        = "eu-central-1"
+state_bucket_name = "replace-with-globally-unique-secure-fintech-tfstate"
+
+tags = {
+  Owner      = "platform-engineering"
+  CostCenter = "security-platform"
+}

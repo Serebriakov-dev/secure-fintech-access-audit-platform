@@ -34,3 +34,16 @@ Thumbs.db
 *.tmp
 *.swp
 *~
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+backend.hcl
+*.tfplan
+.terraformrc
+terraform.rc
+crash.log
+crash.*.log
