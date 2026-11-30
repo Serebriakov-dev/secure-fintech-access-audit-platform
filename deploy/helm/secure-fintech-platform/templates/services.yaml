@@ -1,0 +1,25 @@
+{{- range $component, $service := .Values.services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "secure-fintech-platform.serviceName" (dict "root" $ "component" $component) }}
+  labels:
+    {{- include "secure-fintech-platform.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "secure-fintech-platform.selectorLabels" (dict "root" $ "component" $component) | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $service.containerPort }}
+      targetPort: http
+      protocol: TCP
+    {{- with $service.grpcPort }}
+    - name: grpc
+      port: {{ . }}
+      targetPort: grpc
+      protocol: TCP
+    {{- end }}
+{{- end }}

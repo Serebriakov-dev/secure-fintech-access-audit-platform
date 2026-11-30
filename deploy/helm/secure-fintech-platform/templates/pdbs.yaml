@@ -1,0 +1,15 @@
+{{- range $component, $service := .Values.services }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "secure-fintech-platform.serviceName" (dict "root" $ "component" $component) }}
+  labels:
+    {{- include "secure-fintech-platform.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+spec:
+  minAvailable: {{ $service.disruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "secure-fintech-platform.selectorLabels" (dict "root" $ "component" $component) | nindent 6 }}
+{{- end }}

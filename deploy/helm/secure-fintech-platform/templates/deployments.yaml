@@ -1,0 +1,194 @@
+{{- range $component, $service := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "secure-fintech-platform.serviceName" (dict "root" $ "component" $component) }}
+  labels:
+    {{- include "secure-fintech-platform.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $component }}
+spec:
+  {{- if not $service.autoscaling.enabled }}
+  replicas: {{ $service.replicaCount }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "secure-fintech-platform.selectorLabels" (dict "root" $ "component" $component) | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "secure-fintech-platform.selectorLabels" (dict "root" $ "component" $component) | nindent 8 }}
+      annotations:
+        checksum/runtime-config: {{ include (print $.Template.BasePath "/configmap.yaml") $ | sha256sum }}
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: {{ $service.managementPort | quote }}
+    spec:
+      serviceAccountName: {{ include "secure-fintech-platform.serviceAccountName" $ }}
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ $.Values.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      {{- with $.Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: {{ $component }}
+          image: {{ include "secure-fintech-platform.image" (dict "root" $ "service" $service) | quote }}
+          imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ $service.containerPort }}
+              protocol: TCP
+            {{- with $service.grpcPort }}
+            - name: grpc
+              containerPort: {{ . }}
+              protocol: TCP
+            {{- end }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "secure-fintech-platform.configMapName" $ }}
+          env:
+            {{- if eq $component "gateway" }}
+            - name: GATEWAY_PORT
+              value: {{ $service.containerPort | quote }}
+            - name: BFF_SERVICE_URL
+              value: http://{{ include "secure-fintech-platform.serviceName" (dict "root" $ "component" "bff") }}:{{ $.Values.services.bff.containerPort }}
+            - name: BROWSER_ORIGIN
+              value: https://{{ $.Values.ingress.host }}
+            {{- else if eq $component "bff" }}
+            - name: BFF_PORT
+              value: {{ $service.containerPort | quote }}
+            - name: REDIS_SESSION_ENABLED
+              value: "true"
+            - name: REDIS_HOST
+              value: {{ $.Values.dependencies.redis.host | quote }}
+            - name: REDIS_PORT
+              value: {{ $.Values.dependencies.redis.port | quote }}
+            - name: ACCESS_SERVICE_URL
+              value: http://{{ include "secure-fintech-platform.serviceName" (dict "root" $ "component" "access") }}:{{ $.Values.services.access.containerPort }}
+            - name: AUDIT_SERVICE_URL
+              value: http://{{ include "secure-fintech-platform.serviceName" (dict "root" $ "component" "audit") }}:{{ $.Values.services.audit.containerPort }}
+            - name: KEYCLOAK_BFF_CLIENT_ID
+              value: bff-service
+            - name: KEYCLOAK_BFF_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecret }}
+                  key: KEYCLOAK_BFF_CLIENT_SECRET
+            - name: KEYCLOAK_AUTHORIZATION_URI
+              value: {{ $.Values.dependencies.keycloak.authorizationUri | quote }}
+            - name: KEYCLOAK_TOKEN_URI
+              value: {{ $.Values.dependencies.keycloak.tokenUri | quote }}
+            - name: KEYCLOAK_USER_INFO_URI
+              value: {{ $.Values.dependencies.keycloak.userInfoUri | quote }}
+            - name: KEYCLOAK_JWK_SET_URI
+              value: {{ $.Values.dependencies.keycloak.jwkSetUri | quote }}
+            {{- else if eq $component "access" }}
+            - name: ACCESS_SERVICE_PORT
+              value: {{ $service.containerPort | quote }}
+            - name: ACCESS_DB_URL
+              value: {{ $.Values.dependencies.accessDatabase.url | quote }}
+            - name: ACCESS_DB_USERNAME
+              value: {{ $.Values.dependencies.accessDatabase.username | quote }}
+            - name: ACCESS_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecret }}
+                  key: ACCESS_DB_PASSWORD
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: {{ $.Values.dependencies.kafka.bootstrapServers | quote }}
+            - name: POLICY_GRPC_TARGET
+              value: static://{{ include "secure-fintech-platform.serviceName" (dict "root" $ "component" "policy") }}:{{ $.Values.services.policy.grpcPort }}
+            - name: KEYCLOAK_ISSUER_URI
+              value: {{ $.Values.dependencies.keycloak.issuerUri | quote }}
+            - name: KEYCLOAK_JWK_SET_URI
+              value: {{ $.Values.dependencies.keycloak.jwkSetUri | quote }}
+            {{- else if eq $component "audit" }}
+            - name: AUDIT_SERVICE_PORT
+              value: {{ $service.containerPort | quote }}
+            - name: AUDIT_DB_URL
+              value: {{ $.Values.dependencies.auditDatabase.url | quote }}
+            - name: AUDIT_DB_USERNAME
+              value: {{ $.Values.dependencies.auditDatabase.username | quote }}
+            - name: AUDIT_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecret }}
+                  key: AUDIT_DB_PASSWORD
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: {{ $.Values.dependencies.kafka.bootstrapServers | quote }}
+            - name: KEYCLOAK_ISSUER_URI
+              value: {{ $.Values.dependencies.keycloak.issuerUri | quote }}
+            - name: KEYCLOAK_JWK_SET_URI
+              value: {{ $.Values.dependencies.keycloak.jwkSetUri | quote }}
+            {{- else if eq $component "policy" }}
+            - name: POLICY_MANAGEMENT_PORT
+              value: {{ $service.managementPort | quote }}
+            - name: POLICY_GRPC_PORT
+              value: {{ $service.grpcPort | quote }}
+            {{- end }}
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: {{ $service.managementPort }}
+            failureThreshold: 30
+            periodSeconds: 5
+            timeoutSeconds: 2
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: {{ $service.managementPort }}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: {{ $service.managementPort }}
+            periodSeconds: 20
+            timeoutSeconds: 2
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+          resources:
+            {{- toYaml $service.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+      {{- if $.Values.topologySpreadConstraints.enabled }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: {{ $.Values.topologySpreadConstraints.topologyKey }}
+          whenUnsatisfiable: {{ $.Values.topologySpreadConstraints.whenUnsatisfiable }}
+          labelSelector:
+            matchLabels:
+              {{- include "secure-fintech-platform.selectorLabels" (dict "root" $ "component" $component) | nindent 14 }}
+      {{- end }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    {{- include "secure-fintech-platform.selectorLabels" (dict "root" $ "component" $component) | nindent 20 }}
+{{- end }}

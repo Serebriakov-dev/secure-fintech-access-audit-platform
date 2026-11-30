@@ -1,0 +1,20 @@
+apiVersion: v2
+name: secure-fintech-platform
+description: Hardened Kubernetes deployment for the Secure FinTech Access and Audit Platform
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+kubeVersion: ">=1.29.0-0"
+icon: https://github.com/Serebriakov-dev.png
+home: https://github.com/Serebriakov-dev/secure-fintech-access-audit-platform
+sources:
+  - https://github.com/Serebriakov-dev/secure-fintech-access-audit-platform
+maintainers:
+  - name: Serebriakov-dev
+annotations:
+  artifacthub.io/license: MIT
+  artifacthub.io/changes: |
+    - kind: added
+      description: Release-ready deployment for all five platform services.
+    - kind: added
+      description: End-to-end business-flow verification and signed release artifacts.

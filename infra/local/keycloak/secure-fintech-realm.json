@@ -1,0 +1,226 @@
+{
+  "realm": "secure-fintech",
+  "displayName": "Secure FinTech Platform",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "roles": {
+    "realm": [
+      {
+        "name": "ACCESS_REQUESTER",
+        "description": "Can request and view own access"
+      },
+      {
+        "name": "MANAGER",
+        "description": "Can perform manager approval steps"
+      },
+      {
+        "name": "APPLICATION_OWNER",
+        "description": "Can perform application-owner approval steps"
+      },
+      {
+        "name": "SECURITY_OFFICER",
+        "description": "Can approve high-risk access and verify audit integrity"
+      },
+      {
+        "name": "ACCESS_ADMIN",
+        "description": "Can revoke access assignments"
+      },
+      {
+        "name": "AUDITOR",
+        "description": "Can search and verify audit evidence"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "bff-service",
+      "name": "Browser BFF",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "local-development-only",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8081/login/oauth2/code/keycloak"
+      ],
+      "webOrigins": [
+        "http://localhost:8081"
+      ],
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "basic",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "access-service-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "access-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "audit-service-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "audit-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "platform-e2e",
+      "name": "Local End-to-End Verification",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "profile",
+        "roles",
+        "basic",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "access-service-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "access-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "audit-service-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "audit-service",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "access-service",
+      "name": "Access Resource Server",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": true
+    },
+    {
+      "clientId": "audit-service",
+      "name": "Audit Resource Server",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": true
+    }
+  ],
+  "users": [
+    {
+      "username": "requester",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Requester",
+      "email": "requester@example.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "requester",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ACCESS_REQUESTER"
+      ]
+    },
+    {
+      "username": "manager",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Manager",
+      "email": "manager@example.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "manager",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ACCESS_REQUESTER",
+        "MANAGER"
+      ]
+    },
+    {
+      "username": "owner",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Owner",
+      "email": "owner@example.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "owner",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ACCESS_REQUESTER",
+        "APPLICATION_OWNER"
+      ]
+    },
+    {
+      "username": "security",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Security",
+      "email": "security@example.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "security",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ACCESS_REQUESTER",
+        "SECURITY_OFFICER",
+        "ACCESS_ADMIN",
+        "AUDITOR"
+      ]
+    }
+  ]
+}

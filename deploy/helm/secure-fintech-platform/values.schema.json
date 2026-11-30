@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Secure FinTech Platform Helm values",
+  "type": "object",
+  "required": ["global", "dependencies", "services"],
+  "properties": {
+    "global": {
+      "type": "object",
+      "required": ["imageRegistry", "imageRepository", "imageTag", "existingSecret", "tracing"],
+      "properties": {
+        "imageRegistry": {"type": "string", "minLength": 1},
+        "imageRepository": {"type": "string", "minLength": 1},
+        "imageTag": {
+          "type": "string",
+          "minLength": 1,
+          "not": {"enum": ["latest"]}
+        },
+        "imagePullPolicy": {"enum": ["Always", "IfNotPresent", "Never"]},
+        "existingSecret": {"type": "string", "minLength": 1},
+        "tracing": {
+          "type": "object",
+          "required": ["enabled", "samplingProbability", "otlpTracesEndpoint"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "samplingProbability": {"type": "string", "pattern": "^(0(\\.[0-9]+)?|1(\\.0+)?)$"},
+            "otlpTracesEndpoint": {"type": "string", "pattern": "^https?://"}
+          }
+        }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "required": ["enabled", "host", "tls"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "host": {"type": "string", "minLength": 1},
+        "tls": {
+          "type": "object",
+          "required": ["enabled", "secretName"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "secretName": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "required": ["accessDatabase", "auditDatabase", "kafka", "redis", "keycloak"],
+      "properties": {
+        "accessDatabase": {"$ref": "#/definitions/database"},
+        "auditDatabase": {"$ref": "#/definitions/database"},
+        "kafka": {
+          "type": "object",
+          "required": ["bootstrapServers"],
+          "properties": {"bootstrapServers": {"type": "string", "minLength": 1}}
+        },
+        "redis": {
+          "type": "object",
+          "required": ["host", "port"],
+          "properties": {
+            "host": {"type": "string", "minLength": 1},
+            "port": {"type": "integer", "minimum": 1, "maximum": 65535}
+          }
+        },
+        "keycloak": {
+          "type": "object",
+          "required": ["issuerUri", "authorizationUri", "tokenUri", "userInfoUri", "jwkSetUri"],
+          "additionalProperties": {"type": "string", "pattern": "^https?://"}
+        }
+      }
+    },
+    "services": {
+      "type": "object",
+      "required": ["gateway", "bff", "access", "policy", "audit"],
+      "additionalProperties": {"$ref": "#/definitions/service"}
+    }
+  },
+  "definitions": {
+    "database": {
+      "type": "object",
+      "required": ["url", "username"],
+      "properties": {
+        "url": {"type": "string", "pattern": "^jdbc:postgresql://"},
+        "username": {"type": "string", "minLength": 1}
+      }
+    },
+    "service": {
+      "type": "object",
+      "required": ["imageName", "replicaCount", "containerPort", "managementPort", "resources", "autoscaling", "disruptionBudget"],
+      "properties": {
+        "imageName": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+        "replicaCount": {"type": "integer", "minimum": 1},
+        "containerPort": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "managementPort": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "grpcPort": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "resources": {"type": "object"},
+        "autoscaling": {
+          "type": "object",
+          "required": ["enabled", "minReplicas", "maxReplicas"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "minReplicas": {"type": "integer", "minimum": 1},
+            "maxReplicas": {"type": "integer", "minimum": 1}
+          }
+        },
+        "disruptionBudget": {
+          "type": "object",
+          "required": ["minAvailable"],
+          "properties": {"minAvailable": {"type": ["integer", "string"]}}
+        }
+      }
+    }
+  }
+}

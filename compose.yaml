@@ -1,0 +1,269 @@
+name: secure-fintech-platform
+
+x-observability-environment: &observability-environment
+  TRACING_EXPORT_ENABLED: "true"
+  TRACING_SAMPLING_PROBABILITY: ${TRACING_SAMPLING_PROBABILITY:-1.0}
+  MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: "false"
+  OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://otel-collector:4318/v1/traces
+
+x-platform-service: &platform-service
+  restart: unless-stopped
+  networks:
+    - platform
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: platform_admin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-local-postgres-admin}
+      ACCESS_DB_PASSWORD: ${ACCESS_DB_PASSWORD:-access-service}
+      AUDIT_DB_PASSWORD: ${AUDIT_DB_PASSWORD:-audit-service}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/local/postgres/init-platform-databases.sh:/docker-entrypoint-initdb.d/10-platform-databases.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U platform_admin -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - platform
+
+  kafka:
+    image: apache/kafka:4.4.0
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks:
+      - platform
+
+  redis:
+    image: redis:8.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - platform
+
+  keycloak:
+    image: keycloak/keycloak:26.8.2
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local-keycloak-admin}
+      KC_HEALTH_ENABLED: "true"
+      KC_HOSTNAME: http://localhost:8080
+    volumes:
+      - ./infra/local/keycloak/secure-fintech-realm.json:/opt/keycloak/data/import/secure-fintech-realm.json:ro
+    ports:
+      - "8080:8080"
+    networks:
+      - platform
+
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    restart: unless-stopped
+    ports:
+      - "16686:16686"
+    networks:
+      - platform
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.166.0
+    restart: unless-stopped
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    volumes:
+      - ./infra/local/observability/otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+    depends_on:
+      - jaeger
+    networks:
+      - platform
+
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    volumes:
+      - ./infra/local/observability/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+      - ./infra/local/observability/alert-rules.yaml:/etc/prometheus/alert-rules.yaml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - platform
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-local-grafana-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infra/local/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/local/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+    networks:
+      - platform
+
+  policy-service:
+    <<: *platform-service
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: policy-service
+    environment:
+      <<: *observability-environment
+      POLICY_GRPC_PORT: 9090
+      POLICY_MANAGEMENT_PORT: 8085
+    expose:
+      - "8085"
+      - "9090"
+
+  access-service:
+    <<: *platform-service
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: access-service
+    environment:
+      <<: *observability-environment
+      ACCESS_SERVICE_PORT: 8083
+      ACCESS_DB_URL: jdbc:postgresql://postgres:5432/access_db
+      ACCESS_DB_USERNAME: access_service
+      ACCESS_DB_PASSWORD: ${ACCESS_DB_PASSWORD:-access-service}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      POLICY_GRPC_TARGET: static://policy-service:9090
+      KEYCLOAK_ISSUER_URI: http://localhost:8080/realms/secure-fintech
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/secure-fintech/protocol/openid-connect/certs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+      policy-service:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8083:8083"
+
+  audit-service:
+    <<: *platform-service
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: audit-service
+    environment:
+      <<: *observability-environment
+      AUDIT_SERVICE_PORT: 8084
+      AUDIT_DB_URL: jdbc:postgresql://postgres:5432/audit_db
+      AUDIT_DB_USERNAME: audit_service
+      AUDIT_DB_PASSWORD: ${AUDIT_DB_PASSWORD:-audit-service}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KEYCLOAK_ISSUER_URI: http://localhost:8080/realms/secure-fintech
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/secure-fintech/protocol/openid-connect/certs
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8084:8084"
+
+  bff-service:
+    <<: *platform-service
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: bff-service
+    environment:
+      <<: *observability-environment
+      BFF_PORT: 8082
+      REDIS_SESSION_ENABLED: "true"
+      REDIS_HOST: redis
+      ACCESS_SERVICE_URL: http://access-service:8083
+      AUDIT_SERVICE_URL: http://audit-service:8084
+      KEYCLOAK_BFF_CLIENT_ID: bff-service
+      KEYCLOAK_BFF_CLIENT_SECRET: ${KEYCLOAK_BFF_CLIENT_SECRET:-local-development-only}
+      KEYCLOAK_AUTHORIZATION_URI: http://localhost:8080/realms/secure-fintech/protocol/openid-connect/auth
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/secure-fintech/protocol/openid-connect/token
+      KEYCLOAK_USER_INFO_URI: http://keycloak:8080/realms/secure-fintech/protocol/openid-connect/userinfo
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/secure-fintech/protocol/openid-connect/certs
+    depends_on:
+      redis:
+        condition: service_healthy
+      access-service:
+        condition: service_started
+      audit-service:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    expose:
+      - "8082"
+
+  gateway-service:
+    <<: *platform-service
+    build:
+      context: .
+      args:
+        SERVICE_MODULE: gateway-service
+    environment:
+      <<: *observability-environment
+      GATEWAY_PORT: 8081
+      BFF_SERVICE_URL: http://bff-service:8082
+      BROWSER_ORIGIN: http://localhost:8081
+    depends_on:
+      bff-service:
+        condition: service_started
+    ports:
+      - "8081:8081"
+
+volumes:
+  postgres-data:
+  kafka-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  platform:
+    driver: bridge

@@ -1,0 +1,11 @@
+.git
+.github
+.idea
+**/target
+*.iml
+*.log
+deliverables
+tmp
+
+**/.terraform
+**/.terraform/**
