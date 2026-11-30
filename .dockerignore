@@ -6,3 +6,6 @@
 *.log
 deliverables
 tmp
+
+**/.terraform
+**/.terraform/**

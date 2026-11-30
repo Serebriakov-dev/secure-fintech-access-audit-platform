@@ -21,6 +21,7 @@ jobs:
         run: |
           docker compose config --quiet
           bash -n scripts/verify-local-runtime.sh
+          bash -n scripts/verify-business-flow.sh
           bash -n scripts/validate-platform-delivery.sh
           bash -n infra/local/postgres/init-platform-databases.sh
 
