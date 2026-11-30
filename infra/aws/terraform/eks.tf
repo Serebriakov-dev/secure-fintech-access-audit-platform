@@ -1,3 +1,6 @@
+# EKS worker nodes currently need outbound access through the NAT gateway
+# until private AWS service endpoints and explicit egress rules are provisioned.
+#trivy:ignore:AVD-AWS-0104:exp:2027-03-31
 module "eks" {
   source  = "terraform-aws-modules/eks/aws"
   version = "21.30.2"
