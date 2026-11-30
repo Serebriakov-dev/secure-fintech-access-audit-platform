@@ -2,9 +2,20 @@
 
 ## Project Status
 
-The Secure FinTech Access & Audit Platform is currently under active development and has not reached a production release.
+Version 1.0 is the first portfolio release of the Secure FinTech Access & Audit
+Platform. The repository demonstrates production-oriented controls, but running
+it in a regulated production environment still requires organization-specific
+threat modelling, compliance review, secrets, certificates, and operational
+ownership.
 
-Only the latest stable version will be considered for security fixes after the first public release.
+## Supported Versions
+
+| Version | Supported |
+|---|---|
+| `1.0.x` | Yes |
+| `< 1.0` | No |
+
+Only the latest stable minor release receives security fixes.
 
 ## Reporting a Vulnerability
 

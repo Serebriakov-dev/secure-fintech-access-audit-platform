@@ -12,6 +12,8 @@ must never be reused outside a developer machine.
 | Component | Internal responsibility | Host URL |
 |---|---|---|
 | Gateway | Browser entry point | `http://localhost:8081` |
+| Access Service | Secured local E2E API | `http://127.0.0.1:8083` |
+| Audit Service | Secured local E2E API | `http://127.0.0.1:8084` |
 | Keycloak | OAuth2/OIDC identity provider | `http://localhost:8080` |
 | Grafana | Metrics and trace exploration | `http://localhost:3000` |
 | Prometheus | Metrics and alert evaluation | `http://localhost:9090` |
@@ -20,8 +22,10 @@ must never be reused outside a developer machine.
 | Kafka | Audit event transport | internal only |
 | Redis | Shared BFF sessions | internal only |
 
-Only the gateway and operator tools are published to the host. Internal service
-ports remain on the isolated Compose network.
+The browser enters through the gateway. Access and audit APIs are additionally
+bound to the host loopback interface for automated local verification; they are
+not published on external network interfaces. All other internal service ports
+remain on the isolated Compose network.
 
 ## Start the platform
 
@@ -37,6 +41,7 @@ Build and start the complete runtime:
 docker compose up --build --detach
 docker compose ps
 ./scripts/verify-local-runtime.sh
+./scripts/verify-business-flow.sh
 ```
 
 The first image build compiles the complete Maven reactor. Docker BuildKit
@@ -59,6 +64,9 @@ http://localhost:8081/oauth2/authorization/keycloak
 
 The BFF stores OAuth2 authorized-client state in Redis and keeps access tokens
 out of the browser. Access and audit services validate the relayed JWT again.
+The local-only `platform-e2e` client enables automated password-grant smoke tests.
+It is deliberately limited to the imported development realm and must not be
+created in production.
 
 ## Observability
 

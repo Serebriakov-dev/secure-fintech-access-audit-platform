@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly REPOSITORY_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPOSITORY_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly REPOSITORY_ROOT
 readonly TERRAFORM_ROOT="${REPOSITORY_ROOT}/infra/aws/terraform"
 readonly BOOTSTRAP_ROOT="${TERRAFORM_ROOT}/bootstrap"
 readonly TFLINT_CONFIG="${REPOSITORY_ROOT}/.tflint.hcl"
@@ -19,13 +20,13 @@ terraform fmt -check -recursive "${TERRAFORM_ROOT}"
 validate_directory() {
   local directory="$1"
 
-  printf '==> Initializing %s\n' "${directory#${REPOSITORY_ROOT}/}"
+  printf '==> Initializing %s\n' "${directory#"${REPOSITORY_ROOT}"/}"
   terraform -chdir="${directory}" init -backend=false -input=false
 
-  printf '==> Validating %s\n' "${directory#${REPOSITORY_ROOT}/}"
+  printf '==> Validating %s\n' "${directory#"${REPOSITORY_ROOT}"/}"
   terraform -chdir="${directory}" validate
 
-  printf '==> Linting %s\n' "${directory#${REPOSITORY_ROOT}/}"
+  printf '==> Linting %s\n' "${directory#"${REPOSITORY_ROOT}"/}"
   (
     cd "${directory}"
     tflint --config="${TFLINT_CONFIG}"

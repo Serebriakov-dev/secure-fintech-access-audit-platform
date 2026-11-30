@@ -4,7 +4,7 @@ fullnameOverride: ""
 global:
   imageRegistry: ghcr.io
   imageRepository: serebriakov-dev/secure-fintech-access-audit-platform
-  imageTag: develop
+  imageTag: "1.0.0"
   imagePullPolicy: IfNotPresent
   imagePullSecrets: []
   existingSecret: secure-fintech-platform-secrets

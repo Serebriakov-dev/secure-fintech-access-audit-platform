@@ -2,12 +2,12 @@
 
 Cloud-native access governance and tamper-evident audit platform for regulated financial environments.
 
-> **Project status:** Active development. Secure access requests, Keycloak JWT validation,
+> **Project status:** Version 1.0 release-ready. Secure access requests, Keycloak JWT validation,
 > gRPC policy evaluation, multi-stage approvals, time-bound access assignments, secured
 > query APIs, transactional audit delivery, and tamper-evident searchable audit persistence
 > are implemented behind a browser-facing OAuth2 BFF and API Gateway, with a complete
-> observable local runtime, a hardened Helm deployment, and an attested container
-> delivery pipeline.
+> observable local runtime, a hardened Helm deployment, Terraform-based AWS EKS
+> infrastructure, automated end-to-end verification, and an attested release pipeline.
 
 ## Overview
 
@@ -15,7 +15,7 @@ The platform manages business entitlement requests, evaluates security policies,
 
 The project is designed as an engineering portfolio project focused on modern Java, application security, distributed systems, cloud-native deployment, observability, and DevSecOps.
 
-## Planned Core Capabilities
+## Core Capabilities
 
 - OAuth2/OIDC authentication with Keycloak
 - platform roles and object-level authorization
@@ -36,7 +36,7 @@ The project is designed as an engineering portfolio project focused on modern Ja
 - Docker Compose, Kubernetes, Helm, and Terraform
 - security-focused CI/CD and software supply-chain controls
 
-## Planned Services
+## Services
 
 | Service | Responsibility |
 |---|---|
@@ -85,8 +85,10 @@ The current architecture foundation includes:
 - [Local Runtime and Observability](docs/operations/local-runtime.md)
 - [Kubernetes Deployment and Secure Delivery](docs/operations/kubernetes-deployment.md)
 - [AWS EKS Infrastructure with Terraform](docs/operations/aws-eks-terraform.md)
+- [End-to-End Release Verification](docs/operations/end-to-end-release-verification.md)
 
-The architecture will evolve through explicit Architecture Decision Records as implementation progresses.
+Architecture changes are recorded through explicit Architecture Decision Records.
+
 ## Development Approach
 
 The platform is implemented incrementally through independently reviewable Pull Requests. Each milestone must leave the repository in a working and demonstrable state.
@@ -166,7 +168,33 @@ Implemented capabilities:
 - cost-aware development and highly available production NAT options
 - reproducible formatting, validation, linting, and infrastructure security scanning
 
-**Next: Milestone 7 — End-to-end release verification and portfolio handoff**
+**Milestone 7 — End-to-end release verification and portfolio handoff**
+
+Implemented capabilities:
+
+- automated role-specific Keycloak authentication for local verification
+- a complete request, policy, approval, assignment, revocation, and audit scenario
+- explicit negative authorization verification for protected audit data
+- asynchronous transactional-outbox and Kafka delivery verification
+- tamper-evident audit-chain verification after the complete business flow
+- GitHub Actions execution with failure logs retained as diagnostic artifacts
+- versioned Maven, container, and Helm release metadata
+- tag-driven GHCR image publication, SBOM and provenance attestations, and GitHub releases
+
+## Release verification
+
+Start a clean local runtime and execute the same business scenario used by CI:
+
+```bash
+docker compose down --volumes
+docker compose up --build --detach --wait
+./scripts/verify-local-runtime.sh
+./scripts/verify-business-flow.sh
+```
+
+The first command removes local development data. It does not affect AWS or any
+external environment. See the [release verification runbook](docs/operations/end-to-end-release-verification.md)
+for the tested flow and release procedure.
 
 ## License
 

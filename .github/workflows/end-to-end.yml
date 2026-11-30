@@ -1,0 +1,69 @@
+name: End-to-End Verification
+
+on:
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - "Dockerfile"
+      - "compose.yaml"
+      - "pom.xml"
+      - "**/pom.xml"
+      - "**/src/**"
+      - "infra/local/**"
+      - "scripts/verify-local-runtime.sh"
+      - "scripts/verify-business-flow.sh"
+      - ".github/workflows/end-to-end.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: end-to-end-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  business-flow:
+    name: Verify governed access and audit flow
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Validate Compose and verification scripts
+        run: |
+          docker compose config --quiet
+          bash -n scripts/verify-local-runtime.sh
+          bash -n scripts/verify-business-flow.sh
+
+      - name: Build and start the complete platform
+        run: docker compose up --build --detach --wait --wait-timeout 300
+
+      - name: Verify runtime health and observability
+        run: ./scripts/verify-local-runtime.sh
+
+      - name: Verify the governed business flow
+        run: ./scripts/verify-business-flow.sh
+
+      - name: Capture container logs after failure
+        if: failure()
+        run: |
+          mkdir -p end-to-end-artifacts
+          docker compose ps --all > end-to-end-artifacts/compose-ps.txt
+          docker compose logs --no-color > end-to-end-artifacts/compose.log
+
+      - name: Upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: end-to-end-diagnostics
+          path: end-to-end-artifacts
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Stop the platform
+        if: always()
+        run: docker compose down --volumes --remove-orphans

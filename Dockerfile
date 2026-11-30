@@ -10,7 +10,7 @@ FROM eclipse-temurin:25-jre AS runtime
 
 ARG SERVICE_MODULE
 ARG BUILD_DATE="unknown"
-ARG VERSION="0.1.0-SNAPSHOT"
+ARG VERSION="1.0.0"
 ARG VCS_REF="unknown"
 
 LABEL org.opencontainers.image.title="${SERVICE_MODULE}" \
@@ -22,7 +22,7 @@ LABEL org.opencontainers.image.title="${SERVICE_MODULE}" \
 
 WORKDIR /app
 COPY --from=build --chown=10001:10001 \
-    /workspace/${SERVICE_MODULE}/target/${SERVICE_MODULE}-0.1.0-SNAPSHOT.jar \
+    /workspace/${SERVICE_MODULE}/target/*.jar \
     /app/application.jar
 
 USER 10001:10001
